@@ -1,0 +1,86 @@
+<!-- sales/templates/sales/add_item.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Order #{{ order.pk }}</title>
+    <style>
+        body  { font-family: Arial, sans-serif; max-width: 860px; margin: 40px auto; background: #f0f4f8; padding: 0 20px; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px;
+                overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin-bottom: 24px; }
+        th { background: #2b6cb0; color: white; padding: 10px 14px; text-align: left; }
+        td { padding: 10px 14px; border-bottom: 1px solid #e2e8f0; }
+        .total { font-size: 1.3em; font-weight: bold; color: #276749; }
+        form.add  { background: white; padding: 20px 24px; border-radius: 10px;
+                    box-shadow: 0 2px 6px rgba(0,0,0,0.08); display: flex; gap: 12px; align-items: flex-end; }
+        form.add label { font-weight: bold; display: block; margin-bottom: 4px; }
+        form.add select, form.add input { padding: 8px 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 1em; }
+        .btn-add    { background: #2b6cb0; color: white; border: none; border-radius: 6px;
+                      padding: 9px 22px; font-size: 1em; cursor: pointer; }
+        .btn-paid   { background: #276749; color: white; border: none; border-radius: 6px;
+                      padding: 10px 28px; font-size: 1.05em; cursor: pointer; margin-top: 16px; }
+        /* ✅ បន្ថែម */
+        .btn-cancel { background: #c53030; color: white; border: none; border-radius: 6px;
+                      padding: 10px 28px; font-size: 1.05em; cursor: pointer; margin-top: 16px; margin-left: 12px; }
+        .alert-error   { background: #fed7d7; color: #822727; border: 1px solid #fc8181;
+                         border-radius: 6px; padding: 10px 16px; margin-bottom: 16px; }
+        .alert-success { background: #c6f6d5; color: #276749; border: 1px solid #68d391;
+                         border-radius: 6px; padding: 10px 16px; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+    <h1>Order #{{ order.pk }} — Adding Items</h1>
+    <p>Cashier: <strong>{{ order.cashier }}</strong></p>
+
+    <!-- ✅ ភារកិច្ច 5 — បង្ហាញ error / success messages -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Current items table -->
+    <table>
+        <thead><tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Subtotal</th></tr></thead>
+        <tbody>
+        {% for item in items %}
+        <tr>
+            <td>{{ item.product.name }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>${{ item.unit_price }}</td>
+            <td>${{ item.subtotal }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" style="color:#888;text-align:center">No items yet.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <p class="total">Order Total: ${{ order.total }}</p>
+
+    <!-- Add item form -->
+    <form class="add" method="post">
+        {% csrf_token %}
+        {% for field in item_form %}
+        <div>
+            <label>{{ field.label }}</label>
+            {{ field }}
+        </div>
+        {% endfor %}
+        <button class="btn-add" type="submit">＋ Add Item</button>
+    </form>
+
+    <!-- Mark Paid + Cancel Order -->
+    <form method="post">
+        {% csrf_token %}
+        <button class="btn-paid" name="mark_paid" type="submit">✔ Mark Order as Paid</button>
+    </form>
+
+    <!-- ✅ ភារកិច្ច 5 — Cancel Order button -->
+    <form method="post" action="{% url 'cancel_order' order.pk %}"
+          onsubmit="return confirm('តើអ្នកប្រាកដថាចង់លុបចោល Order #{{ order.pk }}?')">
+        {% csrf_token %}
+        <button class="btn-cancel" type="submit">✖ Cancel Order</button>
+    </form>
+
+</body>
+</html>

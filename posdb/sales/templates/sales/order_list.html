@@ -1,0 +1,504 @@
+<!-- sales/templates/sales/order_list.html -->
+{% extends "sales/base.html" %}
+
+{% block title %}
+🧾 POS — {{ page_title|default:"ការបញ្ជាទិញ" }}
+{% endblock %}
+
+{% block nav_orders %}active{% endblock %}
+
+{% block extra_head %}
+<style>
+
+    .orders-page{
+        animation:fadePage .4s ease;
+    }
+
+    @keyframes fadePage{
+        from{
+            opacity:0;
+            transform:translateY(10px);
+        }
+        to{
+            opacity:1;
+            transform:translateY(0);
+        }
+    }
+
+    /* =========================
+       PAGE HEADER
+    ========================== */
+    .page-header{
+        display:flex;
+        justify-content:space-between;
+        align-items:end;
+        gap:16px;
+        flex-wrap:wrap;
+        margin-bottom:28px;
+    }
+
+    .page-title{
+        font-size:2.2rem;
+        font-weight:800;
+        letter-spacing:-0.05em;
+        margin:0;
+    }
+
+    .page-subtitle{
+        color:var(--muted);
+        font-size:.95rem;
+    }
+
+    /* =========================
+       STATS
+    ========================== */
+    .stats-row{
+        display:grid;
+        grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+        gap:18px;
+        margin-bottom:28px;
+    }
+
+    .stat-card{
+        position:relative;
+        overflow:hidden;
+        background:linear-gradient(
+            145deg,
+            rgba(255,255,255,0.03),
+            rgba(255,255,255,0.015)
+        );
+        border:1px solid var(--border);
+        border-radius:22px;
+        padding:22px;
+        transition:.25s ease;
+        backdrop-filter:blur(10px);
+    }
+
+    .stat-card:hover{
+        transform:translateY(-4px);
+        border-color:rgba(240,192,64,.22);
+        box-shadow:0 18px 40px rgba(0,0,0,.35);
+    }
+
+    .stat-card::before{
+        content:'';
+        position:absolute;
+        inset:0;
+        background:
+            radial-gradient(circle at top right,
+            rgba(240,192,64,.12),
+            transparent 60%);
+    }
+
+    .stat-icon{
+        font-size:1.7rem;
+        margin-bottom:12px;
+    }
+
+    .stat-label{
+        font-size:.75rem;
+        text-transform:uppercase;
+        letter-spacing:.08em;
+        font-weight:700;
+        color:var(--muted);
+        margin-bottom:6px;
+    }
+
+    .stat-value{
+        font-size:2rem;
+        font-weight:800;
+        letter-spacing:-0.05em;
+    }
+
+    .green .stat-value{ color:var(--green); }
+    .yellow .stat-value{ color:var(--accent); }
+    .blue .stat-value{ color:#60a5fa; }
+
+    /* =========================
+       ACTION BAR
+    ========================== */
+    .action-bar{
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        gap:14px;
+        flex-wrap:wrap;
+        margin-bottom:22px;
+    }
+
+    .search-box{
+        position:relative;
+        flex:1;
+        min-width:240px;
+    }
+
+    .search-box input{
+        width:100%;
+        padding:13px 16px 13px 42px;
+        border-radius:14px;
+        border:1px solid var(--border);
+        background:rgba(255,255,255,0.03);
+        color:var(--text);
+        outline:none;
+        transition:.2s ease;
+    }
+
+    .search-box input:focus{
+        border-color:rgba(240,192,64,.25);
+        box-shadow:0 0 0 4px rgba(240,192,64,.08);
+    }
+
+    .search-icon{
+        position:absolute;
+        left:14px;
+        top:50%;
+        transform:translateY(-50%);
+        opacity:.5;
+    }
+
+    .new-order-btn{
+        display:inline-flex;
+        align-items:center;
+        gap:8px;
+        padding:13px 18px;
+        border-radius:14px;
+        background:linear-gradient(
+            135deg,
+            var(--accent),
+            #ffdb70
+        );
+        color:#111;
+        font-weight:700;
+        text-decoration:none;
+        transition:.25s ease;
+    }
+
+    .new-order-btn:hover{
+        transform:translateY(-2px);
+        box-shadow:0 10px 24px rgba(240,192,64,.25);
+    }
+
+    /* =========================
+       TABLE WRAPPER
+    ========================== */
+    .table-wrapper{
+        overflow:auto;
+        border-radius:24px;
+        border:1px solid var(--border);
+        background:linear-gradient(
+            145deg,
+            rgba(255,255,255,0.03),
+            rgba(255,255,255,0.015)
+        );
+        backdrop-filter:blur(10px);
+        box-shadow:0 20px 50px rgba(0,0,0,.3);
+    }
+
+    table{
+        width:100%;
+        border-collapse:collapse;
+        min-width:780px;
+    }
+
+    thead{
+        background:rgba(255,255,255,0.03);
+    }
+
+    th{
+        text-align:left;
+        padding:18px 20px;
+        font-size:.78rem;
+        letter-spacing:.08em;
+        text-transform:uppercase;
+        color:var(--muted);
+        font-weight:700;
+        border-bottom:1px solid var(--border);
+    }
+
+    td{
+        padding:18px 20px;
+        border-bottom:1px solid rgba(255,255,255,.04);
+        color:var(--text);
+        font-size:.95rem;
+        transition:.2s ease;
+    }
+
+    tbody tr{
+        transition:.2s ease;
+    }
+
+    tbody tr:hover{
+        background:rgba(255,255,255,.03);
+    }
+
+    tbody tr:last-child td{
+        border-bottom:none;
+    }
+
+    /* =========================
+       ORDER ID
+    ========================== */
+    .order-id{
+        font-weight:700;
+        color:var(--accent);
+    }
+
+    /* =========================
+       STATUS
+    ========================== */
+    .status{
+        display:inline-flex;
+        align-items:center;
+        gap:6px;
+        padding:7px 12px;
+        border-radius:999px;
+        font-size:.76rem;
+        font-weight:700;
+        letter-spacing:.03em;
+        text-transform:uppercase;
+    }
+
+    .paid{
+        background:rgba(34,197,94,.12);
+        border:1px solid rgba(34,197,94,.18);
+        color:#4ade80;
+    }
+
+    .open{
+        background:rgba(251,191,36,.12);
+        border:1px solid rgba(251,191,36,.2);
+        color:#facc15;
+    }
+
+    .refunded{
+        background:rgba(168,85,247,.12);
+        border:1px solid rgba(168,85,247,.18);
+        color:#c084fc;
+    }
+
+    .cancelled{
+        background:rgba(148,163,184,.12);
+        border:1px solid rgba(148,163,184,.18);
+        color:#cbd5e1;
+        text-decoration:line-through;
+    }
+
+    /* =========================
+       TOTAL
+    ========================== */
+    .total{
+        font-weight:800;
+        color:var(--green);
+        font-size:1rem;
+    }
+
+    /* =========================
+       ITEMS BADGE
+    ========================== */
+    .items-badge{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        min-width:34px;
+        height:34px;
+        padding:0 12px;
+        border-radius:999px;
+        background:rgba(240,192,64,.12);
+        color:var(--accent);
+        border:1px solid rgba(240,192,64,.18);
+        font-weight:700;
+        font-size:.82rem;
+    }
+
+    /* =========================
+       EMPTY
+    ========================== */
+    .empty-state{
+        text-align:center;
+        padding:70px 20px;
+        color:var(--muted);
+    }
+
+    .empty-icon{
+        font-size:4rem;
+        margin-bottom:18px;
+        opacity:.5;
+    }
+
+    /* =========================
+       RESPONSIVE
+    ========================== */
+    @media(max-width:768px){
+
+        .page-title{
+            font-size:1.7rem;
+        }
+
+        .action-bar{
+            flex-direction:column;
+            align-items:stretch;
+        }
+
+        .new-order-btn{
+            justify-content:center;
+        }
+    }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="orders-page">
+
+    <!-- Header -->
+    <div class="page-header">
+
+        <div>
+            <h1 class="page-title">
+                🧾 {{ page_title|default:"ការបញ្ជាទិញ" }}
+            </h1>
+
+            <div class="page-subtitle">
+                Manage and track customer orders
+            </div>
+        </div>
+
+        <div class="page-subtitle">
+            {{ orders|length }} Orders Recorded
+        </div>
+
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+
+        <div class="stat-card blue">
+            <div class="stat-icon">📄</div>
+            <div class="stat-label">Total Orders</div>
+            <div class="stat-value">
+                {{ orders|length }}
+            </div>
+        </div>
+
+        <div class="stat-card green">
+            <div class="stat-icon">💵</div>
+            <div class="stat-label">Paid Orders</div>
+            <div class="stat-value">
+                {{ orders|length }}
+            </div>
+        </div>
+
+        <div class="stat-card yellow">
+            <div class="stat-icon">🛒</div>
+            <div class="stat-label">Today's Activity</div>
+            <div class="stat-value">
+                🔥
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Action Bar -->
+    <div class="action-bar">
+
+        <div class="search-box">
+            <span class="search-icon">🔍</span>
+
+            <input
+                type="text"
+                placeholder="Search order..."
+            >
+        </div>
+
+        <a href="{% url 'create_order' %}"
+           class="new-order-btn">
+            ➕ New Order
+        </a>
+
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Cashier</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Total</th>
+                    <th>Items</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+            {% for order in orders %}
+                <tr>
+
+                    <td>
+                        <span class="order-id">
+                            #{{ order.pk }}
+                        </span>
+                    </td>
+
+                    <td>
+                        👤 {{ order.cashier }}
+                    </td>
+
+                    <td>
+                        {{ order.created_at|date:"d M Y, H:i" }}
+                    </td>
+
+                    <td>
+                        <span class="status {{ order.status }}">
+                            {{ order.get_status_display }}
+                        </span>
+                    </td>
+
+                    <td>
+                        <span class="total">
+                            ${{ order.total }}
+                        </span>
+                    </td>
+
+                    <td>
+                        <span class="items-badge">
+                            {{ order.items.count }}
+                        </span>
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+                    <td colspan="6">
+
+                        <div class="empty-state">
+
+                            <div class="empty-icon">
+                                🧾
+                            </div>
+
+                            <p>
+                                មិនទាន់មានការបញ្ជាទិញ។
+                            </p>
+
+                        </div>
+
+                    </td>
+                </tr>
+
+            {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+{% endblock %}

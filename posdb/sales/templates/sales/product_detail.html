@@ -1,0 +1,451 @@
+<!-- sales/templates/sales/product_detail.html -->
+{% extends "sales/base.html" %}
+
+{% block title %}{{ product.name }} — MyShop POS{% endblock %}
+
+{% block extra_head %}
+<style>
+
+    .detail-page{
+        animation:fadePage .4s ease;
+    }
+
+    @keyframes fadePage{
+        from{
+            opacity:0;
+            transform:translateY(12px);
+        }
+        to{
+            opacity:1;
+            transform:translateY(0);
+        }
+    }
+
+    /* =========================
+       BACK BUTTON
+    ========================== */
+    .back-link{
+        display:inline-flex;
+        align-items:center;
+        gap:8px;
+        margin-bottom:24px;
+        text-decoration:none;
+        color:var(--muted);
+        font-size:.92rem;
+        transition:.2s ease;
+    }
+
+    .back-link:hover{
+        color:var(--accent);
+        transform:translateX(-2px);
+    }
+
+    /* =========================
+       MAIN CARD
+    ========================== */
+    .detail-card{
+        background:linear-gradient(
+            145deg,
+            rgba(255,255,255,0.03),
+            rgba(255,255,255,0.015)
+        );
+        border:1px solid var(--border);
+        border-radius:28px;
+        overflow:hidden;
+        display:grid;
+        grid-template-columns:1.1fr 1fr;
+        backdrop-filter:blur(14px);
+        box-shadow:0 20px 60px rgba(0,0,0,.35);
+    }
+
+    /* =========================
+       IMAGE SIDE
+    ========================== */
+    .image-section{
+        position:relative;
+        background:linear-gradient(
+            145deg,
+            rgba(255,255,255,0.03),
+            rgba(255,255,255,0.01)
+        );
+        min-height:520px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        overflow:hidden;
+    }
+
+    .image-section::before{
+        content:'';
+        position:absolute;
+        inset:0;
+        background:
+            radial-gradient(circle at top right,
+            rgba(240,192,64,.14),
+            transparent 55%);
+        z-index:1;
+    }
+
+    .product-img{
+        width:100%;
+        height:100%;
+        object-fit:cover;
+        transition:transform .45s ease;
+    }
+
+    .image-section:hover .product-img{
+        transform:scale(1.04);
+    }
+
+    .no-image{
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        justify-content:center;
+        gap:12px;
+        color:var(--muted);
+        z-index:2;
+    }
+
+    .no-image span{
+        font-size:5rem;
+        opacity:.5;
+    }
+
+    .no-image p{
+        font-size:.95rem;
+    }
+
+    /* =========================
+       INFO SIDE
+    ========================== */
+    .info-section{
+        padding:36px;
+        display:flex;
+        flex-direction:column;
+    }
+
+    .top-meta{
+        display:flex;
+        justify-content:space-between;
+        align-items:flex-start;
+        gap:12px;
+        margin-bottom:24px;
+        flex-wrap:wrap;
+    }
+
+    .badge{
+        background:rgba(240,192,64,.12);
+        border:1px solid rgba(240,192,64,.18);
+        color:var(--accent);
+        padding:7px 14px;
+        border-radius:999px;
+        font-size:.76rem;
+        font-weight:700;
+        letter-spacing:.04em;
+        text-transform:uppercase;
+    }
+
+    .stock-badge{
+        padding:7px 12px;
+        border-radius:10px;
+        font-size:.78rem;
+        font-weight:700;
+    }
+
+    .stock-good{
+        background:rgba(34,197,94,.12);
+        color:#4ade80;
+        border:1px solid rgba(34,197,94,.2);
+    }
+
+    .stock-low{
+        background:rgba(239,68,68,.12);
+        color:#f87171;
+        border:1px solid rgba(239,68,68,.22);
+    }
+
+    /* =========================
+       TITLE
+    ========================== */
+    .product-title{
+        font-size:2.3rem;
+        line-height:1.15;
+        font-weight:800;
+        letter-spacing:-0.05em;
+        margin:0 0 22px;
+    }
+
+    .price{
+        font-size:2rem;
+        font-weight:800;
+        color:var(--green);
+        margin-bottom:30px;
+        letter-spacing:-0.04em;
+    }
+
+    /* =========================
+       INFO GRID
+    ========================== */
+    .info-grid{
+        display:grid;
+        grid-template-columns:1fr;
+        gap:16px;
+        margin-bottom:30px;
+    }
+
+    .info-item{
+        background:rgba(255,255,255,0.02);
+        border:1px solid var(--border);
+        border-radius:18px;
+        padding:18px 20px;
+        transition:.25s ease;
+    }
+
+    .info-item:hover{
+        border-color:rgba(240,192,64,.18);
+        transform:translateY(-2px);
+    }
+
+    .info-label{
+        font-size:.75rem;
+        text-transform:uppercase;
+        letter-spacing:.08em;
+        color:var(--muted);
+        margin-bottom:8px;
+        font-weight:700;
+    }
+
+    .info-value{
+        font-size:1rem;
+        font-weight:600;
+        color:var(--text);
+        word-break:break-word;
+    }
+
+    .barcode{
+        font-family:monospace;
+        font-size:.95rem;
+    }
+
+    /* =========================
+       ACTIONS
+    ========================== */
+    .actions{
+        margin-top:auto;
+        display:flex;
+        gap:14px;
+        flex-wrap:wrap;
+    }
+
+    .btn{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        gap:8px;
+        padding:13px 18px;
+        border-radius:14px;
+        font-size:.92rem;
+        font-weight:700;
+        text-decoration:none;
+        transition:.25s ease;
+    }
+
+    .btn-primary{
+        background:linear-gradient(
+            135deg,
+            var(--accent),
+            #ffdb70
+        );
+        color:#111;
+    }
+
+    .btn-primary:hover{
+        transform:translateY(-2px);
+        box-shadow:0 10px 25px rgba(240,192,64,.25);
+    }
+
+    .btn-secondary{
+        border:1px solid var(--border);
+        color:var(--text);
+        background:rgba(255,255,255,0.02);
+    }
+
+    .btn-secondary:hover{
+        border-color:rgba(240,192,64,.25);
+        color:var(--accent);
+    }
+
+    /* =========================
+       LOW STOCK WARNING
+    ========================== */
+    .warning-box{
+        margin-top:6px;
+        background:rgba(239,68,68,.1);
+        border:1px solid rgba(239,68,68,.2);
+        border-radius:16px;
+        padding:16px 18px;
+        color:#f87171;
+        font-size:.9rem;
+        font-weight:600;
+        line-height:1.5;
+    }
+
+    /* =========================
+       RESPONSIVE
+    ========================== */
+    @media(max-width:900px){
+
+        .detail-card{
+            grid-template-columns:1fr;
+        }
+
+        .image-section{
+            min-height:320px;
+        }
+
+        .product-title{
+            font-size:1.8rem;
+        }
+
+        .price{
+            font-size:1.6rem;
+        }
+
+        .info-section{
+            padding:24px;
+        }
+    }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="detail-page">
+
+    <!-- Back -->
+    <a href="{% url 'product_list' %}" class="back-link">
+        ← ត្រឡប់ទៅបញ្ជីផលិតផល
+    </a>
+
+    <!-- Main Card -->
+    <div class="detail-card">
+
+        <!-- IMAGE -->
+        <div class="image-section">
+
+            {% if product.image %}
+                <img
+                    src="{{ product.image.url }}"
+                    alt="{{ product.name }}"
+                    class="product-img"
+                >
+            {% else %}
+                <div class="no-image">
+                    <span>📦</span>
+                    <p>No Image Available</p>
+                </div>
+            {% endif %}
+
+        </div>
+
+        <!-- INFO -->
+        <div class="info-section">
+
+            <!-- Top Meta -->
+            <div class="top-meta">
+
+                <span class="badge">
+                    {{ product.category }}
+                </span>
+
+                {% if product.stock < 10 %}
+                    <span class="stock-badge stock-low">
+                        ⚠ Low Stock
+                    </span>
+                {% else %}
+                    <span class="stock-badge stock-good">
+                        ✅ In Stock
+                    </span>
+                {% endif %}
+
+            </div>
+
+            <!-- Product Name -->
+            <h1 class="product-title">
+                {{ product.name }}
+            </h1>
+
+            <!-- Price -->
+            <div class="price">
+                USD ${{ product.price }}
+            </div>
+
+            <!-- Info -->
+            <div class="info-grid">
+
+                <div class="info-item">
+                    <div class="info-label">
+                        Barcode
+                    </div>
+
+                    <div class="info-value barcode">
+                        {% if product.barcode %}
+                            {{ product.barcode }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="info-item">
+                    <div class="info-label">
+                        Stock Quantity
+                    </div>
+
+                    <div class="info-value">
+                        {{ product.stock }} items available
+                    </div>
+                </div>
+
+                <div class="info-item">
+                    <div class="info-label">
+                        Category
+                    </div>
+
+                    <div class="info-value">
+                        {{ product.category }}
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Warning -->
+            {% if product.stock < 10 %}
+            <div class="warning-box">
+                ⚠️ This product stock is getting low.
+                Please restock soon to avoid running out.
+            </div>
+            {% endif %}
+
+            <!-- Buttons -->
+            <div class="actions">
+
+                <a href="{% url 'product_list' %}"
+                   class="btn btn-secondary">
+                    ← Back
+                </a>
+
+                <a href="/admin/"
+                   class="btn btn-primary">
+                    ⚙ Manage Product
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
